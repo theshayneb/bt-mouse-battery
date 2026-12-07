@@ -3,7 +3,6 @@ name: build
 on:
   push:
     branches: [main]
-    tags: ['*']
   pull_request:
   workflow_dispatch:
 
@@ -28,8 +27,15 @@ jobs:
           name: MouseBattery
           path: bin/Release/net48/MouseBattery.exe
 
-      - name: Publish release
-        if: startsWith(github.ref, 'refs/tags/')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: bin/Release/net48/MouseBattery.exe
+      - name: Release (main only, when the version is new)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = ([xml](Get-Content MouseBattery.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          $tag = "v$version"
+          gh release view $tag 2>$null
+          if ($LASTEXITCODE -eq 0) { Write-Host "$tag is already released"; exit 0 }
+          gh release create $tag bin/Release/net48/MouseBattery.exe --title "Mouse Battery $version" --notes "Already running 1.1.0 or later? It updates itself."
+          exit $LASTEXITCODE

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
@@ -22,6 +23,9 @@ namespace MouseBattery
         private readonly ToolStripMenuItem deviceMenu;
         private readonly ToolStripMenuItem startupItem;
         private readonly Timer timer;
+        private readonly ToolStripMenuItem updateItem;
+        private readonly Timer updateTimer;
+        private Updater.Release update;
 
         private List<BatteryDevice> devices = new List<BatteryDevice>();
         private BatteryDevice current;
@@ -44,6 +48,7 @@ namespace MouseBattery
             {
                 Settings.StartWithWindows = !Settings.StartWithWindows;
             });
+            updateItem = new ToolStripMenuItem("Check for updates", null, async (s, e) => await UpdateFromMenu());
             var exit = new ToolStripMenuItem("Exit", null, (s, e) => Exit());
 
             menu = new ContextMenuStrip();
@@ -55,6 +60,7 @@ namespace MouseBattery
                 alertMenu,
                 deviceMenu,
                 startupItem,
+                updateItem,
                 new ToolStripSeparator(),
                 exit,
             });
@@ -84,6 +90,22 @@ namespace MouseBattery
                 }
             };
             timer.Start();
+
+            // In-app updates: a little after start, and once a day after that.
+            tray.BalloonTipClicked += async (s, e) =>
+            {
+                if (update != null && tray.BalloonTipTitle == UpdateTitle)
+                {
+                    await InstallUpdate(update);
+                }
+            };
+            updateTimer = new Timer { Interval = 15 * 1000 };
+            updateTimer.Tick += async (s, e) =>
+            {
+                updateTimer.Interval = 24 * 60 * 60 * 1000;
+                await CheckForUpdate(true);
+            };
+            updateTimer.Start();
 
             Refresh();
         }
@@ -166,6 +188,64 @@ namespace MouseBattery
                 "Mouse battery low: " + level + "%",
                 "Your Bluetooth mouse is getting low. Charge it or swap the batteries soon.",
                 ToolTipIcon.Warning);
+        }
+
+        private const string UpdateTitle = "Mouse Battery update";
+
+        /// <summary>Looks for a newer release; tells you with a note by the clock (click it to update).</summary>
+        private async Task CheckForUpdate(bool quiet)
+        {
+            try
+            {
+                update = await Updater.CheckAsync();
+            }
+            catch (Exception)
+            {
+                if (!quiet)
+                {
+                    MessageBox.Show("Couldn't reach GitHub to check for updates.", "Mouse Battery");
+                }
+                return;
+            }
+            if (update != null)
+            {
+                updateItem.Text = "Update to " + update.Version.ToString(3);
+                tray.ShowBalloonTip(10000, UpdateTitle,
+                    "Version " + update.Version.ToString(3) + " is ready. Click here to update.", ToolTipIcon.Info);
+            }
+            else if (!quiet)
+            {
+                MessageBox.Show("Mouse Battery " + Updater.Current.ToString(3) + " is the newest version.", "Mouse Battery");
+            }
+        }
+
+        private async Task UpdateFromMenu()
+        {
+            if (update == null)
+            {
+                await CheckForUpdate(false);
+            }
+            else
+            {
+                await InstallUpdate(update);
+            }
+        }
+
+        private async Task InstallUpdate(Updater.Release release)
+        {
+            updateItem.Text = "Updating…";
+            updateItem.Enabled = false;
+            try
+            {
+                await Updater.InstallAsync(release);
+                Exit(); // the new copy is starting
+            }
+            catch (Exception ex)
+            {
+                updateItem.Text = "Update to " + release.Version.ToString(3);
+                updateItem.Enabled = true;
+                MessageBox.Show("The update didn't work: " + ex.Message, "Mouse Battery");
+            }
         }
 
         private void UpdateIcon()
@@ -265,6 +345,8 @@ namespace MouseBattery
             SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
             timer.Stop();
             timer.Dispose();
+            updateTimer.Stop();
+            updateTimer.Dispose();
             tray.Visible = false;
             tray.Dispose();
             menu.Dispose();

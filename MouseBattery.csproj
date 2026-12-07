@@ -9,7 +9,7 @@
     <AssemblyTitle>Mouse Battery</AssemblyTitle>
     <Product>Mouse Battery</Product>
     <Description>Shows your Bluetooth mouse's battery level in the Windows tray.</Description>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>assets\MouseBattery.ico</ApplicationIcon>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
@@ -19,6 +19,7 @@
   <ItemGroup>
     <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Drawing" />
+    <Reference Include="System.Net.Http" />
   </ItemGroup>
 
   <ItemGroup>

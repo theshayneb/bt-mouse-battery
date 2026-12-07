@@ -21,6 +21,12 @@ It reads the same battery value Windows shows in **Settings → Bluetooth & devi
 
 "Start with Windows" is on by default; turn it off from the right-click menu. Settings live in `HKCU\Software\MouseBattery`.
 
+## Updates
+
+From version 1.1.0 on, Mouse Battery updates itself. A little after it starts (and once a day), it checks GitHub
+for a newer release; if there is one, a note pops up by the clock. Click the note, or **Update to …** in the tray
+menu, and it swaps in the new version and restarts. **Check for updates** in the tray menu checks right away.
+
 ## Uninstall
 
 Right-click the tray icon, untick **Start with Windows**, choose **Exit**, then delete the .exe. Optionally delete the registry key `HKCU\Software\MouseBattery`.
@@ -31,4 +37,4 @@ Right-click the tray icon, untick **Start with Windows**, choose **Exit**, then 
 dotnet build MouseBattery.csproj -c Release
 ```
 
-Output: `bin/Release/net48/MouseBattery.exe`. Pushing a tag (e.g. `1.0.0`) builds it on GitHub Actions and attaches it to a release.
+Output: `bin/Release/net48/MouseBattery.exe`. A new `<Version>` in `MouseBattery.csproj` pushed to `main` is built on GitHub Actions and published as a release.
