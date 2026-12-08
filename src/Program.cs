@@ -9,6 +9,14 @@ namespace MouseBattery
         [STAThread]
         private static void Main(string[] args)
         {
+            int at = Array.IndexOf(args, "--swap-update");
+            if (at >= 0)
+            {
+                // Started as administrator by an update, only to swap the new .exe in.
+                Environment.ExitCode = at + 1 < args.Length ? Updater.SwapFromCommandLine(args[at + 1]) : 1;
+                return;
+            }
+
             Updater.CleanUp();
             bool isFirstInstance;
             using (var single = new Mutex(true, @"Local\MouseBattery.SingleInstance", out isFirstInstance))

@@ -27,6 +27,9 @@ From version 1.1.0 on, Mouse Battery updates itself. A little after it starts (a
 for a newer release; if there is one, a note pops up by the clock. Click the note, or **Update to …** in the tray
 menu, and it swaps in the new version and restarts. **Check for updates** in the tray menu checks right away.
 
+If the .exe is somewhere only administrators can change, such as `C:\Program Files`, Windows asks once for
+administrator permission during each update.
+
 ## Uninstall
 
 Right-click the tray icon, untick **Start with Windows**, choose **Exit**, then delete the .exe. Optionally delete the registry key `HKCU\Software\MouseBattery`.
